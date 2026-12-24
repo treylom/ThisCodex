@@ -218,6 +218,10 @@ zsh가 없어도 실행되게 합니다.
 project_doc_fallback_filenames = ["SOUL.md"]
 project_doc_max_bytes = 65536
 
+[tui]
+# tmux 등 터미널 멀티플렉서에서 창 크기 변경·재그리기 시 스크롤백 전체 재출력을 막기 위해 고정 대체화면 사용.
+alternate_screen = "always"
+
 [mcp_servers.discord]
 command = "bun"
 args = ["run", "--cwd", "<discord 플러그인 경로>", "start"]

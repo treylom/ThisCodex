@@ -101,7 +101,7 @@ printf '%s' "$SESSION|$READY_LOG|$THISCODEX_PYTHON|$THISCODEX_LAUNCH_TEST" > "$R
 
     execFileSync('bash', ['-c', readFileSync(codexCapture, 'utf8')], { env });
     assert.deepEqual(readFileSync(codexRan, 'utf8').trim().split('\n'), [
-      'resume', tid, '--remote', 'ws://127.0.0.1:4222', '--sandbox', 'read-only',
+      'resume', tid, '--remote', 'ws://127.0.0.1:4222', '-c', 'tui.alternate_screen="always"', '--sandbox', 'read-only',
     ]);
 
     const prefixed = spawnSync('bash', ['scripts/launch.sh'], {
@@ -121,4 +121,22 @@ printf '%s' "$SESSION|$READY_LOG|$THISCODEX_PYTHON|$THISCODEX_LAUNCH_TEST" > "$R
 
 test('launch.sh syntax is valid bash', () => {
   execFileSync('bash', ['-n', 'scripts/launch.sh']);
+});
+
+test('launch.sh enforces CODEX_ALT_SCREEN validation, clears history, and re-reads TID in re-attach loop', () => {
+  assert.match(text, /CODEX_ALT_SCREEN="\$\{CODEX_ALT_SCREEN:-always\}"/);
+  assert.match(text, /tmux clear-history/);
+  // Re-attach loop must re-read TID_FILE inside `while true` so thread rotation picks up the new thread.
+  const loopIdx = text.indexOf('fails=0; while true; do');
+  assert.ok(loopIdx !== -1, 'missing re-attach loop');
+  const loopBody = text.slice(loopIdx);
+  assert.match(loopBody, /TID=\\\$\(cat \\\"\\\$TID_FILE\\\"\)/);
+  assert.match(loopBody, /tui\.alternate_screen/);
+
+  const bad = spawnSync('bash', ['scripts/launch.sh'], {
+    encoding: 'utf8',
+    env: { ...process.env, BOT_WD: tmpdir(), LAUNCH_CMD: '/usr/bin/true', CODEX_ALT_SCREEN: 'bogus' },
+  });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /CODEX_ALT_SCREEN must be one of/);
 });

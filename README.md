@@ -241,6 +241,10 @@ zero-config default.
 project_doc_fallback_filenames = ["SOUL.md"]
 project_doc_max_bytes = 65536
 
+[tui]
+# Keep fixed alternate screen in tmux/multiplexers to prevent resize/redraw scrollback replay.
+alternate_screen = "always"
+
 [mcp_servers.discord]
 command = "bun"
 args = ["run", "--cwd", "<path to discord plugin>", "start"]

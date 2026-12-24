@@ -37,6 +37,11 @@
 #   STOP_FILE   (default: $BOT_WD/.thiscodex-stop) touch to break supervised restart
 #   READY_LOG   (default: /tmp/$SESSION-bridge.log) grep'd for "app-server ready"
 #   THISCODEX_SHELL (default: ${SHELL:-/bin/sh}) fallback shell after deliberate stop
+#   CODEX_ALT_SCREEN (default: always) Codex TUI alternate_screen mode passed as
+#               `-c tui.alternate_screen="<mode>"` (`always`, `auto`, or `never`).
+#               Default `always` keeps the TUI in fixed alternate screen inside
+#               tmux/multiplexers so resizing or redrawing never replays days of
+#               scrollback history from line 1.
 #   CODEX_RESUME_FLAGS (default: empty) extra flags for operator TUI resume only.
 #               Safe default = no extra flags. If the operator explicitly chooses
 #               YOLO, a runner may set:
@@ -55,6 +60,14 @@ TID_FILE="${TID_FILE:-$BOT_WD/.codex-thread-id}"
 STOP_FILE="${STOP_FILE:-$BOT_WD/.thiscodex-stop}"
 READY_LOG="${READY_LOG:-/tmp/$SESSION-bridge.log}"
 THISCODEX_SHELL="${THISCODEX_SHELL:-${SHELL:-/bin/sh}}"
+CODEX_ALT_SCREEN="${CODEX_ALT_SCREEN:-always}"
+case "$CODEX_ALT_SCREEN" in
+  always|auto|never) ;;
+  *)
+    echo "[FATAL] CODEX_ALT_SCREEN must be one of: always, auto, never (got '$CODEX_ALT_SCREEN')" >&2
+    exit 1
+    ;;
+esac
 CODEX_RESUME_FLAGS="${CODEX_RESUME_FLAGS:-}"
 # Python for the bridge (empty = infra script falls back to python3). Baked
 # into the infra window below — venv activation in the caller's shell never
@@ -82,6 +95,7 @@ TID_FILE_Q=$(shell_quote "$TID_FILE")
 WS_Q=$(shell_quote "$WS")
 WS_HTTP_READY="${WS/ws:\/\//http:\/\/}/readyz"
 WS_HTTP_READY_Q=$(shell_quote "$WS_HTTP_READY")
+CODEX_ALT_SCREEN_Q=$(shell_quote "$CODEX_ALT_SCREEN")
 CODEX_RESUME_FLAGS_Q=$(shell_quote "$CODEX_RESUME_FLAGS")
 ROLLOUT_WAIT_TIMEOUT_SEC="${ROLLOUT_WAIT_TIMEOUT_SEC:-120}"
 [[ "$ROLLOUT_WAIT_TIMEOUT_SEC" =~ ^[0-9]+$ ]] || {
@@ -117,26 +131,43 @@ tmux new-session -d -s "$SESSION" -n infra -c "$BOT_WD" \
 # attach. If TID never appears, it loops waiting (loud) rather than
 # silently starting a fresh divergent session. (invariant 2)
 tmux new-window -t "=$SESSION:" -n codex -c "$BOT_WD" \
-  "READY_LOG=$READY_LOG_Q; WS_HTTP_READY=$WS_HTTP_READY_Q; TID_FILE=$TID_FILE_Q; THISCODEX_SHELL=$THISCODEX_SHELL_Q; STOP_FILE=$STOP_FILE_Q; WS=$WS_Q; CODEX_RESUME_FLAGS=$CODEX_RESUME_FLAGS_Q; ROLLOUT_WAIT_TIMEOUT_SEC=$ROLLOUT_WAIT_TIMEOUT_SEC_Q; \
+  "READY_LOG=$READY_LOG_Q; WS_HTTP_READY=$WS_HTTP_READY_Q; TID_FILE=$TID_FILE_Q; THISCODEX_SHELL=$THISCODEX_SHELL_Q; STOP_FILE=$STOP_FILE_Q; WS=$WS_Q; CODEX_ALT_SCREEN=$CODEX_ALT_SCREEN_Q; CODEX_RESUME_FLAGS=$CODEX_RESUME_FLAGS_Q; ROLLOUT_WAIT_TIMEOUT_SEC=$ROLLOUT_WAIT_TIMEOUT_SEC_Q; \
    until grep -q 'app-server ready\\|Listening' \"\$READY_LOG\" 2>/dev/null || curl -s \"\$WS_HTTP_READY\" >/dev/null 2>&1; do sleep 1; done; \
-   until [ -s \"\$TID_FILE\" ]; do echo \"[thiscodex] waiting for bridge to write \$TID_FILE (NOT starting a fresh codex session)\"; sleep 2; done; \
-   TID=\$(cat \"\$TID_FILE\"); \
-   if ! printf '%s' \"\$TID\" | grep -qE '^[0-9a-fA-F]{8}-?[0-9a-fA-F-]{20,32}\$'; then echo \"[thiscodex][FATAL] .codex-thread-id not UUID-like: '\$TID' — refusing to attach. A fresh remote-only attach here would fork a divergent thread. Fix the bridge, do not work around.\"; exec \"\$THISCODEX_SHELL\"; fi; \
-   echo \"[thiscodex] bridge thread=\$TID — waiting rollout\"; \
-   rollout_wait_start=\$(date +%s); \
-   while true; do \
+   fails=0; while true; do \
+     until [ -s \"\$TID_FILE\" ]; do \
+       if [ -f \"\$STOP_FILE\" ]; then echo '[thiscodex] manual stop — no attach'; break 2; fi; \
+       echo \"[thiscodex] waiting for bridge to write \$TID_FILE (NOT starting a fresh codex session)\"; sleep 2; \
+     done; \
      TID=\$(cat \"\$TID_FILE\"); \
-     if ! printf '%s' \"\$TID\" | grep -qE '^[0-9a-fA-F]{8}-?[0-9a-fA-F-]{20,32}\$'; then echo \"[thiscodex][FATAL] .codex-thread-id not UUID-like during rollout wait: '\$TID'\"; exec \"\$THISCODEX_SHELL\"; fi; \
-     if find \"\$HOME/.codex/sessions\" -name \"*\$TID*.jsonl\" 2>/dev/null | grep -q .; then break; fi; \
-     now=\$(date +%s); \
-     if [ \$((now-rollout_wait_start)) -ge \"\$ROLLOUT_WAIT_TIMEOUT_SEC\" ]; then \
-       echo \"[thiscodex][FATAL] rollout timeout for thread \$TID. Recovery command: run 'thiscodex doctor --verbose' and verify app-server wrote ~/.codex/sessions rollout JSONL before opening TUI.\"; \
-       exec \"\$THISCODEX_SHELL\"; \
-     fi; \
-     echo \"[thiscodex] waiting rollout for \$TID (re-reading \$TID_FILE; never starting a fresh remote-only attach)\"; \
-     sleep 1; \
-   done; \
-   fails=0; while true; do echo \"[thiscodex] same-thread attach: codex resume \$TID --remote \$WS\"; _s=\$(date +%s); codex resume \"\$TID\" --remote \"\$WS\" \$CODEX_RESUME_FLAGS; _e=\$(date +%s); if [ -f \"\$STOP_FILE\" ]; then echo '[thiscodex] manual stop — no re-attach'; break; fi; if [ \$((_e-_s)) -lt 8 ]; then fails=\$((fails+1)); else fails=0; fi; if [ \$fails -ge 3 ]; then echo \"[thiscodex][FATAL] codex resume exited <8s x3 — NOT silent-restarting (check app-server/thread). Never falls back to a fresh session.\"; break; fi; echo \"[thiscodex] codex TUI exited — re-attach in 3s (stop: touch \$STOP_FILE)\"; sleep 3; done; exec \"\$THISCODEX_SHELL\""
+     if [ -z \"\$TID\" ]; then continue; fi; \
+     if ! printf '%s' \"\$TID\" | grep -qE '^[0-9a-fA-F]{8}-?[0-9a-fA-F-]{20,32}\$'; then echo \"[thiscodex][FATAL] .codex-thread-id not UUID-like: '\$TID' — refusing to attach. A fresh remote-only attach here would fork a divergent thread. Fix the bridge, do not work around.\"; exec \"\$THISCODEX_SHELL\"; fi; \
+     echo \"[thiscodex] bridge thread=\$TID — waiting rollout\"; \
+     rollout_wait_start=\$(date +%s); \
+     rollout_ready=0; \
+     while true; do \
+       if [ ! -s \"\$TID_FILE\" ]; then echo \"[thiscodex] \$TID_FILE temporarily empty (rotation in progress) — re-waiting\"; break; fi; \
+       TID=\$(cat \"\$TID_FILE\"); \
+       if [ -z \"\$TID\" ]; then break; fi; \
+       if ! printf '%s' \"\$TID\" | grep -qE '^[0-9a-fA-F]{8}-?[0-9a-fA-F-]{20,32}\$'; then echo \"[thiscodex][FATAL] .codex-thread-id not UUID-like during rollout wait: '\$TID'\"; exec \"\$THISCODEX_SHELL\"; fi; \
+       if find \"\$HOME/.codex/sessions\" -name \"*\$TID*.jsonl\" 2>/dev/null | grep -q .; then rollout_ready=1; break; fi; \
+       if [ -f \"\$STOP_FILE\" ]; then echo '[thiscodex] manual stop — no attach'; break 2; fi; \
+       now=\$(date +%s); \
+       if [ \$((now-rollout_wait_start)) -ge \"\$ROLLOUT_WAIT_TIMEOUT_SEC\" ]; then \
+         echo \"[thiscodex][FATAL] rollout timeout for thread \$TID. Recovery command: run 'thiscodex doctor --verbose' and verify app-server wrote ~/.codex/sessions rollout JSONL before opening TUI.\"; \
+         exec \"\$THISCODEX_SHELL\"; \
+       fi; \
+       echo \"[thiscodex] waiting rollout for \$TID (re-reading \$TID_FILE; never starting a fresh remote-only attach)\"; \
+       sleep 1; \
+     done; \
+     if [ \"\$rollout_ready\" -ne 1 ]; then sleep 1; continue; fi; \
+     tmux clear-history 2>/dev/null || true; \
+     echo \"[thiscodex] same-thread attach: codex resume \$TID --remote \$WS -c tui.alternate_screen=\\\"\$CODEX_ALT_SCREEN\\\"\"; \
+     _s=\$(date +%s); codex resume \"\$TID\" --remote \"\$WS\" -c \"tui.alternate_screen=\\\"\$CODEX_ALT_SCREEN\\\"\" \$CODEX_RESUME_FLAGS; _e=\$(date +%s); \
+     if [ -f \"\$STOP_FILE\" ]; then echo '[thiscodex] manual stop — no re-attach'; break; fi; \
+     if [ \$((_e-_s)) -lt 8 ]; then fails=\$((fails+1)); else fails=0; fi; \
+     if [ \$fails -ge 3 ]; then echo \"[thiscodex][FATAL] codex resume exited <8s x3 — NOT silent-restarting (check app-server/thread). Never falls back to a fresh session.\"; break; fi; \
+     echo \"[thiscodex] codex TUI exited — re-attach in 3s (stop: touch \$STOP_FILE)\"; sleep 3; \
+   done; exec \"\$THISCODEX_SHELL\""
 
 tmux select-window -t "=$SESSION:codex"
 echo "[thiscodex] launched session '$SESSION' (infra + codex). Attach: tmux attach -t '=$SESSION'"
