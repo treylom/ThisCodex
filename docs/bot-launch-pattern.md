@@ -53,6 +53,39 @@ waits for app-server readiness, waits for `.codex-thread-id`, waits for rollout
 materialization, and then runs `codex resume <thread-id> --remote`. It does not
 start a fresh remote-only session as a workaround.
 
+## Terminal scrollback & long-session rotation
+
+Always-on Codex bots run for days inside `tmux`. Two safeguards prevent terminal
+resize/redraw scrollback replay and unbounded thread growth:
+
+1. **Fixed alternate screen (`tui.alternate_screen = "always"`)**:
+   - `scripts/launch.sh` defaults `CODEX_ALT_SCREEN=always` and passes
+     `-c tui.alternate_screen="always"` to `codex resume`, plus clears stale
+     tmux scrollback (`tmux clear-history`) on attach. Override only if you
+     explicitly want inline scrollback (`CODEX_ALT_SCREEN=never` or `auto`).
+   - Add the same setting in `~/.codex/config.toml` so manual sessions behave
+     consistently:
+     ```toml
+     [tui]
+     alternate_screen = "always"
+     ```
+2. **Idle-safe thread rotation (`scripts/session_rotate.py`)**:
+   - `scripts/launch.sh` re-reads `.codex-thread-id` on every re-attach cycle
+     (and waits without exiting when the file is momentarily empty during rotation),
+     so rotating the thread automatically reconnects the TUI to the fresh thread.
+   - Run `python3 scripts/session_rotate.py --bot-wd /path/to/bot --session mybot --state-dir ~/.claude/channels/discord-mybot --dry-run`
+     to inspect rollout size, line count, TUI RSS, creation age, and idle status,
+     or schedule `--rotate` daily (for example via `launchd` or `cron`).
+     Rotation is fail-closed: it checks the bridge's active-turn file
+     (`THISCODEX_AUTOMATION_EVIDENCE_DIR` or `$DISCORD_STATE_DIR/.thiscodex-automation/active-turn.json`),
+     skips whenever an active turn is present (regardless of turn duration),
+     activity state is unverifiable, or rollout mtime is within `--idle-min-s`
+     (default 300s). Under an exclusive lock it verifies exact tmux session and
+     bot working-directory ownership, writes `$BOT_WD/memory/handoff-auto-latest.md`,
+     restarts only child processes while keeping supervisor shells alive, confirms
+     real TUI re-attach to the new thread, and restores `.codex-thread-id` if
+     re-attach fails.
+
 ## Trade-off table
 
 | Mode | Strength | Risk | Use when |
