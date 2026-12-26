@@ -10,21 +10,20 @@
 
 ## 설치: tofukyung-plugins 마켓
 
-```bash
-# Claude Code (대화창 안에서)
-/plugin marketplace add treylom/tofukyung-plugins
-/plugin install thiscodex@tofukyung-plugins
+Codex CLI 용입니다. 터미널에서 입력합니다.
 
-# Codex CLI (터미널에서)
+```bash
 codex plugin marketplace add treylom/tofukyung-plugins
 codex plugin add thiscodex@tofukyung-plugins
 ```
 
-Claude Code 는 외부 마켓의 자동 업데이트가 처음에는 꺼져 있습니다. 켜 두시길 권합니다: /plugin → Marketplaces → tofukyung-plugins → Turn on auto-update. 이 마켓에서 설치한 플러그인에 모두 적용됩니다.
+새 판을 바로 받으려면 `codex plugin marketplace upgrade tofukyung-plugins` 를 실행합니다.
 
-플러그인만 들어갑니다. 봇 설정까지 하려면 아래 `npx github:treylom/ThisCodex init` 을 실행하세요. 지금 Codex 판에서 이 플러그인의 스킬이 실제로 불러와지는지는 확인하지 못했습니다. 안 되면 `init` 이나 스킬 폴더 복사를 쓰세요.
+플러그인만 들어갑니다. 봇 설정까지 하려면 아래 `npx github:treylom/ThisCodex init` 을 실행하세요. codex-cli 0.174.0 에서 설치와 스킬 목록 표시는 확인했습니다. 플러그인 설치만으로 훅과 봇이 동작하는지는 확인하지 못했습니다.
 
-전에 이 저장소의 마켓으로 설치했고 옮기려면: `claude plugin uninstall thiscodex@thiscodex --keep-data` (Codex: `codex plugin remove thiscodex@thiscodex`) 뒤 위처럼 설치하세요.
+**Claude Code 에는 이 플러그인을 설치하지 마세요.** 훅이 Codex 쪽 경로 변수를 써서, Claude Code 에서는 세션을 켤 때와 글을 보낼 때 훅이 실패합니다. 이미 설치했다면 `claude plugin uninstall thiscodex@tofukyung-plugins --keep-data` 로 지우세요(이 저장소의 마켓으로 설치했다면 `thiscodex@thiscodex`).
+
+전에 이 저장소의 마켓으로 설치했고 옮기려면: `codex plugin remove thiscodex@thiscodex` 뒤 위처럼 설치하세요.
 
 ## AI에게 설치 맡기기
 
