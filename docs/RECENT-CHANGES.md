@@ -6,6 +6,15 @@
 > design doc. Newest first. Plain language; first use of a jargon term is
 > explained inline.
 
+## 2026-12-27 — install from the tofukyung-plugins marketplace (1.1.3)
+
+- Codex can now install the plugin from `treylom/tofukyung-plugins`
+  (`codex plugin add thiscodex@tofukyung-plugins`). The plugin adds the skills
+  only; run `npx github:treylom/ThisCodex init` to set up the bot.
+- Do not install this plugin in Claude Code. Its hooks use a Codex path
+  variable and fail there.
+- Nothing changes in how an installed bot behaves.
+
 ## 2026-09-05 — bundled vault helpers retired (1.1.2)
 
 - Vault search and storage belong to the separate Knowledge Manager plugin

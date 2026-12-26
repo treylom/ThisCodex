@@ -1,7 +1,7 @@
 {
   "name": "thiscodex",
   "description": "Make an OpenAI Codex CLI agent behave like a Claude Code Discord bot — persona/vault discipline, multi-agent conventions",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "author": {
     "name": "tofukyung",
     "url": "https://github.com/treylom"
