@@ -8,6 +8,24 @@
 >
 > 🇰🇷 [한국어 README](./README.ko.md) · 📘 [Setup](docs/SETUP.md) · 🌱 [Beginner setup](docs/SETUP-BEGINNER.md) · ✅ [Bot checkup checklist (KR)](docs/bot-checkup-checklist.md) — 7-item self-checkup that your bot behaves as written (monthly) · 📦 Companion runtime: [ThisCode](https://github.com/treylom/ThisCode) (Claude Code side) · 📖 [Getting started guide (English PDF, beginner, 14p)](docs/getting-started/ThisCode-ThisCodex-getting-started.en.pdf) · This repo = the **Codex side** + cross-runtime conventions.
 
+## Install from the tofukyung-plugins marketplace
+
+```bash
+# Claude Code (inside the chat)
+/plugin marketplace add treylom/tofukyung-plugins
+/plugin install thiscodex@tofukyung-plugins
+
+# Codex CLI (in a terminal)
+codex plugin marketplace add treylom/tofukyung-plugins
+codex plugin add thiscodex@tofukyung-plugins
+```
+
+Claude Code keeps auto-update off for third-party marketplaces at first. We recommend turning it on: /plugin → Marketplaces → tofukyung-plugins → Turn on auto-update. It applies to every plugin you installed from this marketplace.
+
+This adds the plugin only. It does not set up the bot: run `npx github:treylom/ThisCodex init` (below) for that. We have not checked that the plugin loads its skills on the current Codex release; if it does not, use `init` or copy the skill folder.
+
+If you installed from this repository's own marketplace before and want to move: `claude plugin uninstall thiscodex@thiscodex --keep-data` (Codex: `codex plugin remove thiscodex@thiscodex`), then install as above.
+
 ## Install With Your AI Assistant
 
 Copy this into Claude Code or Codex:

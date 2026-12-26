@@ -422,7 +422,9 @@ The Knowledge Manager plugin documents its fallback order as GraphRAG →
 Obsidian CLI → Obsidian MCP → text search. For installer ownership, see §3 above.
 
 Install per [README §Setup](../README.md) and [SKILL.md](../skills/thiscodex/SKILL.md)
-(register: `codex plugin marketplace add treylom/ThisCodex`; invoke via
+(register: `codex plugin marketplace add treylom/tofukyung-plugins`, then
+`codex plugin add thiscodex@tofukyung-plugins`; registering this repository directly
+with `codex plugin marketplace add treylom/ThisCodex` is the other way; invoke via
 `/skills thiscodex` or description match — there is no `codex plugin install`
 subcommand).
 
@@ -623,7 +625,9 @@ Read → 적용. 우선순위 = **사용자 명시 지시 > rule 파일 > inline
 
 ### §4 설정·질문 방법
 [README §Setup](../README.md) + [SKILL.md](../skills/thiscodex/SKILL.md) 대로
-설치(`codex plugin marketplace add treylom/ThisCodex`, `/skills thiscodex` 로
+설치(`codex plugin marketplace add treylom/tofukyung-plugins` 뒤
+`codex plugin add thiscodex@tofukyung-plugins` · 이 저장소를 바로 등록하는
+`codex plugin marketplace add treylom/ThisCodex` 는 다른 방법, `/skills thiscodex` 로
 호출 — `codex plugin install` 서브커맨드 없음). 페르소나/규칙 벗어나면 AGENTS.md
 안 SOUL v2 frontmatter·INDEX 매칭·bridge 주입(SKILL.md §Verify/§Troubleshooting) 점검.
 

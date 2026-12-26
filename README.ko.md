@@ -8,6 +8,24 @@
 >
 > 🇺🇸 [English README](./README.md) · 📘 [Setup](docs/SETUP.md) · 🌱 [초보자 설치](docs/SETUP-BEGINNER.md) · ✅ [봇 건강검진 체크리스트](docs/bot-checkup-checklist.md) — 만든 봇이 적어둔 대로 움직이는지 7항 자가 점검(월 1회 권장) · 함께 쓰는 런타임: [ThisCode](https://github.com/treylom/ThisCode) (Claude Code 쪽) · 📖 [시작 안내서 (한국어 PDF, 초보자, 14p)](docs/getting-started/ThisCode-ThisCodex-getting-started.pdf) · 본 레포 = **Codex 쪽** + 두 런타임 공통 규칙.
 
+## 설치: tofukyung-plugins 마켓
+
+```bash
+# Claude Code (대화창 안에서)
+/plugin marketplace add treylom/tofukyung-plugins
+/plugin install thiscodex@tofukyung-plugins
+
+# Codex CLI (터미널에서)
+codex plugin marketplace add treylom/tofukyung-plugins
+codex plugin add thiscodex@tofukyung-plugins
+```
+
+Claude Code 는 외부 마켓의 자동 업데이트가 처음에는 꺼져 있습니다. 켜 두시길 권합니다: /plugin → Marketplaces → tofukyung-plugins → Turn on auto-update. 이 마켓에서 설치한 플러그인에 모두 적용됩니다.
+
+플러그인만 들어갑니다. 봇 설정까지 하려면 아래 `npx github:treylom/ThisCodex init` 을 실행하세요. 지금 Codex 판에서 이 플러그인의 스킬이 실제로 불러와지는지는 확인하지 못했습니다. 안 되면 `init` 이나 스킬 폴더 복사를 쓰세요.
+
+전에 이 저장소의 마켓으로 설치했고 옮기려면: `claude plugin uninstall thiscodex@thiscodex --keep-data` (Codex: `codex plugin remove thiscodex@thiscodex`) 뒤 위처럼 설치하세요.
+
 ## AI에게 설치 맡기기
 
 Claude Code 또는 Codex에 그대로 붙여 넣으세요:
